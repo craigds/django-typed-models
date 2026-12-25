@@ -132,11 +132,25 @@ class Employee(TypedModel):
 
 class Developer(Employee):
     name = models.CharField(max_length=255, null=True)
+    primary_identifier = models.ForeignKey(
+        UniqueIdentifier, null=True, on_delete=models.CASCADE, related_name="+"
+    )
+    badge = models.OneToOneField(
+        UniqueIdentifier, null=True, on_delete=models.CASCADE, related_name="+"
+    )
+    identifiers = models.ManyToManyField(UniqueIdentifier, related_name="+")
 
 
 class Manager(Employee):
-    # Adds the _exact_ same field as Developer. Shouldn't error.
+    # Adds the _exact_ same fields as Developer. Shouldn't error.
     name = models.CharField(max_length=255, null=True)
+    primary_identifier = models.ForeignKey(
+        UniqueIdentifier, null=True, on_delete=models.CASCADE, related_name="+"
+    )
+    badge = models.OneToOneField(
+        UniqueIdentifier, null=True, on_delete=models.CASCADE, related_name="+"
+    )
+    identifiers = models.ManyToManyField(UniqueIdentifier, related_name="+")
 
 
 def typed_queryset() -> None:
