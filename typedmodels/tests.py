@@ -22,9 +22,11 @@ from testapp.models import (
     BigCat,
     Canine,
     Child2,
+    Developer,
     Employee,
     Feline,
     Fruit,
+    Manager,
     Parrot,
     SubModelA,
     SubModelB,
@@ -444,6 +446,24 @@ def test_same_field_name_in_two_subclasses():
 
         class Tester3(Employee):
             name = models.IntegerField(null=True)
+
+
+@pytest.mark.parametrize("field_name", ["primary_identifier", "badge", "identifiers"])
+def test_identical_related_fields_during_model_loading(field_name):
+    # Both subclasses are defined in testapp.models before the app registry is ready.
+    field = Employee._meta.get_field(field_name)
+    assert Developer._meta.get_field(field_name) is field
+    assert Manager._meta.get_field(field_name) is field
+    assert field.swappable is True
+
+
+def test_different_related_targets_are_rejected():
+    with pytest.raises(ValueError, match="field already exists"):
+
+        class ConflictingEmployee(Employee):
+            primary_identifier = models.ForeignKey(
+                Animal, null=True, on_delete=models.CASCADE, related_name="+"
+            )
 
 
 def test_base_model_with_indexes(db):

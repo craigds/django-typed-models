@@ -3,6 +3,7 @@ from __future__ import annotations
 import builtins
 import types
 import typing
+from copy import copy
 from functools import partial
 from typing import Any, ClassVar, TypeVar, cast
 
@@ -37,6 +38,15 @@ class TypedModelManager(models.Manager[T]):
             else:
                 qs = qs.filter(type=self.model._typedmodels_type)
         return qs
+
+
+def _field_definition(field: Field):
+    # Resolving swappable settings requires a fully populated app registry.
+    # Compare the declared targets without changing either model field.
+    if isinstance(field, (models.ForeignKey, models.ManyToManyField)):
+        field = copy(field)
+        cast(Any, field).swappable = False
+    return field.deconstruct()[1:]
 
 
 class TypedModelMetaclass(ModelBase):
@@ -157,7 +167,7 @@ class TypedModelMetaclass(ModelBase):
                     # Check if the field being added is _exactly_ the same as the field
                     # that already exists.
                     assert isinstance(duplicate_field, Field)
-                    if duplicate_field.deconstruct()[1:] != field.deconstruct()[1:]:
+                    if _field_definition(duplicate_field) != _field_definition(field):
                         raise ValueError(
                             "Can't add field '%s' from '%s' to '%s', field already exists.",
                             field_name,
